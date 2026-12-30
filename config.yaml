@@ -15,10 +15,6 @@ proxy-providers:
 # --- ОБЩИЕ НАСТРОЙКИ ЯДРА ---
 log-level: silent
 allow-lan: true
-udp: true
-tcp-concurrent: true
-keep-alive-idle: 15
-keep-alive-interval: 15
 redir-port: 5000
 tproxy-port: 5001
 mixed-port: 5080
@@ -31,62 +27,28 @@ external-ui-url: https://github.com/Zephyruso/zashboard/releases/latest/download
 secret: "P@ssw0rd" # Простой пароль на веб панель
 profile: { store-selected: true }
 
-# --- НАСТРОЙКА FULL-CONE NAT ДЛЯ ИГР ---
-tun:
-  enable: false
-  endpoint-independent-nat: true
-
-# --- НАСТРОЙКИ DNS ---
-dns:
-  enable: true
-  listen: 0.0.0.0:53
-  enhanced-mode: redir-host
-  default-nameserver:
-    - 77.88.8.8
-  nameserver:
-    - tls://1.1.1.1
-    - tls://8.8.8.8
-    - https://xbox-dns.ru/dns-query
-    - https://1.1.1.1/dns-query
-    - https://8.8.8.8/dns-query
-  fallback:
-    - tls://77.88.8.1
-    - tls://77.88.8.8
-  fallback-filter:
-    geoip: false
-  nameserver-policy:
-    rule-set:category-ai@domain: https://xbox-dns.ru/dns-query
-    rule-set:category-ru@domain: tls://77.88.8.1
-
 # --- НАСТРОЙКИ СНИФФЕРА ---
 sniffer:
   enable: true
-  force-dns-mapping: true
-  parse-pure-ip: true
   sniff:
     HTTP: { ports: [80, 8080] }
     TLS: { ports: [443, 8443] }
     QUIC: { ports: [443, 8443] }
   skip-dst-address: [rule-set:telegram@ipcidr]
-
-# --- НАСТРОЙКИ GEO-ДАННЫХ ---
-geox-url:
-  geosite: "https://github.com/v2fly/domain-list-community/releases/latest/download/dlc.dat"
-  geoip: "https://github.com/MetaCubeX/meta-rules-dat/releases/latest/download/geoip.dat"
+  skip-domain: [+.vivox.com] # Фикс войс-чата в некоторых играх
 
 # --- ГРУППЫ ПРОКСИ (ПОЛИТИКИ) ---
 proxy-groups:
-
   - name: Main
-    type: url-test
+    type: fallback
     icon: https://cdn.jsdelivr.net/gh/ChapaGG/Mihomo@main/icons/next_green.svg
     use:
       - proxy_main
     url: 'https://www.gstatic.com/generate_204'
     interval: 300
-    max-failed-times: 3
-    tolerance: 150 # Допустимая погрешность при переключении узлов, измеряется в миллисекундах (мс).
-    hidden: true
+    max-failed-times: 10
+    tolerance: 300 # Допустимая погрешность при переключении узлов, измеряется в миллисекундах (мс).
+    hidden: false
 
   - name: Reserve
     type: fallback
@@ -96,8 +58,8 @@ proxy-groups:
     url: 'https://www.gstatic.com/generate_204'
     interval: 300
     max-failed-times: 3
-    tolerance: 150 # Допустимая погрешность при переключении узлов, измеряется в миллисекундах (мс).
-    hidden: true
+    tolerance: 300 # Допустимая погрешность при переключении узлов, измеряется в миллисекундах (мс).
+    hidden: false
 
   - name: VPN pass
     type: fallback
@@ -142,7 +104,7 @@ proxy-groups:
   - name: Google
     type: select
     include-all: true
-    proxies: [VPN pass, DIRECT]
+    proxies: [PASS, VPN pass, DIRECT]
     icon: https://cdn.jsdelivr.net/gh/Koolson/Qure@master/IconSet/Color/Google_Search.png
 
   - name: Wardogs
@@ -183,14 +145,14 @@ proxy-groups:
 
   - name: Reddit
     type: select
-    icon: https://www.svgrepo.com/show/452094/reddit.svg
     include-all: true
     proxies: [VPN pass, DIRECT]
+    icon: https://www.svgrepo.com/show/452094/reddit.svg
 
   - name: RU трафик
     type: select
     include-all: true
-    proxies: [DIRECT]
+    proxies: [DIRECT, VPN pass]
     icon: https://www.svgrepo.com/show/508628/flag-ru.svg
 
   - name: YouTube
@@ -202,6 +164,7 @@ proxy-groups:
   - name: OpenAI
     type: select
     include-all: true
+    exclude-filter: 🇷🇺
     proxies: [VPN pass, DIRECT]
     icon: https://cdn.jsdelivr.net/gh/Koolson/Qure@master/IconSet/Color/Bot.png
 
@@ -238,7 +201,7 @@ proxy-groups:
   - name: Реклама
     type: select
     include-all: true
-    proxies: [REJECT, DIRECT]
+    proxies: [REJECT, DIRECT, VPN pass]
     icon: https://www.svgrepo.com/show/300290/sign-roadblock.svg
 
   - name: GLOBAL
@@ -246,6 +209,8 @@ proxy-groups:
     hidden: true
     proxies:
       - VPN pass
+      - Main
+      - Reserve
       - 2IP.IO
       - YouTube
       - Speedtest
@@ -291,7 +256,7 @@ rule-providers:
   cloudflare@ipcidr: { <<: *ipcidr, url: https://github.com/zxc-rv/zkeenip-rulesets/releases/latest/download/cloudflare@ipcidr.mrs }
   digitalocean@domain: { <<: *domain, url: https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/digitalocean.mrs }
   digitalocean@ipcidr: { <<: *ipcidr, url: https://github.com/zxc-rv/zkeenip-rulesets/releases/latest/download/digitalocean@ipcidr.mrs }
-  discord@classical: { <<: *classical, url: https://raw.githubusercontent.com/ChapaGG/Mihomo/main/rules/discord.list }
+  discord@classical: { <<: *classical, url: https://github.com/zxc-rv/assets/raw/main/rules/discord.list }
   fastly@domain: { <<: *domain, url: https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/fastly.mrs }
   fastly@ipcidr: { <<: *ipcidr, url: https://github.com/zxc-rv/zkeenip-rulesets/releases/latest/download/fastly@ipcidr.mrs }
   gcore@ipcidr: { <<: *ipcidr, url: https://github.com/zxc-rv/zkeenip-rulesets/releases/latest/download/gcore@ipcidr.mrs }
@@ -306,7 +271,7 @@ rule-providers:
   oracle@ipcidr: { <<: *ipcidr, url: https://github.com/zxc-rv/zkeenip-rulesets/releases/latest/download/oracle@ipcidr.mrs }
   ovh@ipcidr: { <<: *ipcidr, url: https://github.com/zxc-rv/zkeenip-rulesets/releases/latest/download/ovh@ipcidr.mrs }
   reddit@domain: { <<: *domain, url: https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/reddit.mrs }
-  refilter@domain: { <<: *domain, url: https://raw.githubusercontent.com/legiz-ru/mihomo-rule-sets/main/re-filter/domain-rule.mrs }
+  refilter@domain: { <<: *domain, url: https://github.com/legiz-ru/mihomo-rule-sets/raw/main/re-filter/domain-rule.mrs }
   scaleway@ipcidr: { <<: *ipcidr, url: https://github.com/zxc-rv/zkeenip-rulesets/releases/latest/download/scaleway@ipcidr.mrs }
   speedtest@domain: { <<: *domain, url: https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/speedtest.mrs }
   spotify@domain: { <<: *domain, url: https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/spotify.mrs }
@@ -319,19 +284,21 @@ rule-providers:
   twitter@domain: { <<: *domain, url: https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/twitter.mrs }
   vodafone@ipcidr: { <<: *ipcidr, url: https://github.com/zxc-rv/zkeenip-rulesets/releases/latest/download/vodafone@ipcidr.mrs }
   vultr@ipcidr: { <<: *ipcidr, url: https://github.com/zxc-rv/zkeenip-rulesets/releases/latest/download/vultr@ipcidr.mrs }
-  wardogs@classical: { <<: *classical, url: https://raw.githubusercontent.com/ChapaGG/Mihomo/main/rules/wardogs.list }
+  wardogs@classical: { <<: *classical, url: https://github.com/ChapaGG/Mihomo/raw/main/rules/wardogs.list }
   youtube@domain: { <<: *domain, url: https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/youtube.mrs }
+
   user_vpn@classical:
     # Свои правила для VPN
     type: inline
     behavior: classical
     payload:
       # Типы правил и примеры: https://wiki.metacubex.one/ru/config/rules/
+      - DOMAIN-SUFFIX,ltlab.pro
+      - DOMAIN-SUFFIX,ru-board.com
       - DOMAIN-SUFFIX,rvpn.space
       - DOMAIN-KEYWORD,yummyani # anime
       - DOMAIN-SUFFIX,es-pio.net # arc raiders
       - DOMAIN-KEYWORD,embark # arc raiders
-      - DOMAIN-KEYWORD,vivox # arc raiders
 
   user_ru@classical:
     # Свои правила для RU трафик
@@ -345,14 +312,10 @@ rule-providers:
       - DOMAIN-SUFFIX,sentry-majestic.com #Games GTA5
       - DOMAIN-SUFFIX,monitor.rvpn.online
       - DOMAIN-SUFFIX,radar.rvpn.online
-      #- IP-CIDR,103.10.124.0/23 
-      #- IP-ASN,1273   # Telegram, но его нет в zkeenip
-      #- DOMAIN-KEYWORD,lichess
-      #- DOMAIN-SUFFIX,habrastorage.org
 
-      # --- ПРАВИЛА МАРШРУТИЗАЦИИ ---
+# --- ПРАВИЛА МАРШРУТИЗАЦИИ ---
 rules:
- # Блокировки
+  # Блокировки
   - RULE-SET,adlist@domain,Реклама
   - RULE-SET,quic@inline,REJECT # Блокировка QUIC
 
@@ -360,22 +323,15 @@ rules:
   - DOMAIN-SUFFIX,2ip.io,2IP.IO
   - RULE-SET,speedtest@domain,Speedtest
 
-  # Gemini
-  - DOMAIN-SUFFIX,gemini.google.com,DIRECT
-
   # Supercell Открыть порт 9339 xkeen -ap 9339
   - RULE-SET,supercell@domain,Supercell
   - AND,((IP-ASN,14618),(DST-PORT,9339)),Supercell
   - AND,((IP-ASN,16509),(DST-PORT,9339)),Supercell
 
-  # Российский трафик
-  - RULE-SET,category-ru@domain,RU трафик
-  - RULE-SET,user_ru@classical,RU трафик
-
   # Правила для конкретных сервисов
   - RULE-SET,user_vpn@classical,Other
   - RULE-SET,category-ai@domain,OpenAI
-  - RULE-SET,wardogs@classical,Wardogs # Wardogs
+  - RULE-SET,wardogs@classical,Wardogs
   - RULE-SET,steam@domain,Steam
   - RULE-SET,spotify@domain,Spotify
   - RULE-SET,reddit@domain,Reddit
@@ -404,6 +360,10 @@ rules:
   - RULE-SET,vultr@ipcidr,CDN
   - RULE-SET,gcore@ipcidr,CDN
   - RULE-SET,cdn77@ipcidr,CDN
+
+  # Российский трафик
+  - RULE-SET,category-ru@domain,RU трафик
+  - RULE-SET,user_ru@classical,RU трафик
 
   # Остальной трафик
   - MATCH,DIRECT
